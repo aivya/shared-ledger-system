@@ -1,0 +1,232 @@
+
+@startuml
+title 多人共享记账系统类图
+
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+hide empty members
+
+' ======================
+' 第一层：顶层对象
+' ======================
+together {
+  class User {
+    - userId: String
+    - username: String
+    + login(): Boolean
+  }
+
+  class Ledger {
+    - ledgerId: String
+    - name: String
+    - description: String
+    - currency: String
+    - status: String
+    + create(): void
+    + close(): void
+  }
+}
+
+' ======================
+' 第二层：成员关系与邀请
+' ======================
+together {
+  class LedgerMember {
+    - memberId: String
+    - role: String
+    - status: String
+    - joinedAt: DateTime
+    + exit(): void
+    + canReview(): Boolean
+  }
+
+  class Invitation {
+    - invitationId: String
+    - status: String
+    - createdAt: DateTime
+    + accept(): void
+    + reject(): void
+    + revoke(): void
+  }
+}
+
+' ======================
+' 第三层：主要业务对象
+' ======================
+together {
+  class Transaction {
+    - transactionId: String
+    - title: String
+    - type: String
+    - recordKind: String
+    - amount: Decimal
+    - category: String
+    - occurredAt: DateTime
+    - status: String
+    + submit(): void
+    + approve(): void
+    + reject(reason: String): void
+    + withdraw(): void
+    + resubmit(): void
+    + voidRecord(): void
+  }
+
+  class Budget {
+    - budgetId: String
+    - month: String
+    - category: String
+    - limitAmount: Decimal
+    + getUsageRate(): Decimal
+  }
+
+  class Settlement {
+    - settlementId: String
+    - cutoffTime: DateTime
+    - createdAt: DateTime
+    - status: String
+    + calculate(): void
+    + complete(): void
+  }
+
+  class OperationLog {
+    - logId: String
+    - actionType: String
+    - operatedAt: DateTime
+    - result: String
+    - details: String
+  }
+}
+
+' ======================
+' 第四层：依附性对象
+' ======================
+together {
+  class Allocation {
+    - allocationId: String
+    - amount: Decimal
+  }
+
+  class ReviewRecord {
+    - reviewId: String
+    - result: String
+    - reason: String
+    - reviewedAt: DateTime
+  }
+
+  class Transfer {
+    - transferId: String
+    - amount: Decimal
+    - payerConfirmed: Boolean
+    - payeeConfirmed: Boolean
+    + confirmByPayer(): void
+    + confirmByPayee(): void
+  }
+}
+
+' ======================
+' 排版
+' ======================
+User -[hidden]right- Ledger
+
+LedgerMember -[hidden]right- Invitation
+
+Transaction -[hidden]right- Budget
+Budget -[hidden]right- Settlement
+Settlement -[hidden]right- OperationLog
+
+Allocation -[hidden]right- ReviewRecord
+ReviewRecord -[hidden]right- Transfer
+
+User -[hidden]down- LedgerMember
+Ledger -[hidden]down- Transaction
+Transaction -[hidden]down- Allocation
+Settlement -[hidden]down- Transfer
+
+' ======================
+' 用户、账本与成员
+' ======================
+User "1" -- "0..*" LedgerMember
+Ledger "1" -- "0..*" LedgerMember
+
+' ======================
+' 邀请关系
+' ======================
+LedgerMember "1" -- "0..*" Invitation : sends
+User "1" -- "0..*" Invitation : receives
+Ledger "1" -- "0..*" Invitation
+
+' ======================
+' 收支记录
+' ======================
+Ledger "1" -- "0..*" Transaction
+User "1" -- "0..*" Transaction : submits
+
+LedgerMember "1" -- "0..*" Transaction : actualPayerOrPayee
+
+note left of Transaction
+  type: INCOME / EXPENSE
+  recordKind: NORMAL / CORRECTION
+
+  支出对应实际付款人；
+  收入对应实际收款人。
+  实际付款人或收款人必须属于该账本。
+end note
+
+' ======================
+' 分摊与分配
+' ======================
+Transaction "1" *-- "1..*" Allocation
+LedgerMember "1" -- "0..*" Allocation : participates
+
+' ======================
+' 审核
+' ======================
+Transaction "1" -- "0..*" ReviewRecord
+LedgerMember "1" -- "0..*" ReviewRecord : reviews
+
+' ======================
+' 更正记录
+' ======================
+Transaction "0..*" --> "0..1" Transaction : corrects
+
+note right of Transaction
+  普通记录不关联原记录；
+  更正记录必须关联一条原记录。
+  不允许关联自身或形成循环。
+  更正审核通过后才生效。
+end note
+
+' ======================
+' 预算
+' ======================
+Ledger "1" -- "0..*" Budget
+
+' ======================
+' 结算
+' ======================
+Ledger "1" -- "0..*" Settlement
+LedgerMember "1" -- "0..*" Settlement : initiates
+
+' 一条原始记录最多纳入一次结算
+Settlement "0..1" -- "0..*" Transaction : includes
+
+Settlement "1" *-- "0..*" Transfer
+LedgerMember "1" -- "0..*" Transfer : payer
+LedgerMember "1" -- "0..*" Transfer : payee
+
+note bottom of Settlement
+  只纳入符合条件的已审核记录。
+  同一原始收支不能重复结算。
+  已完成结算不因后续更正而改变。
+  更正产生的差额计入后续结算。
+end note
+
+' ======================
+' 操作日志
+' ======================
+Ledger "1" -- "0..*" OperationLog
+User "1" -- "0..*" OperationLog : operates
+
+@enduml

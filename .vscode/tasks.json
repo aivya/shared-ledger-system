@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label": "Ledger: run", "type": "process", "command": "python", "args": ["run.py"], "problemMatcher": []},
+    {"label": "Ledger: demo", "type": "process", "command": "python", "args": ["run.py", "--demo"], "problemMatcher": []},
+    {"label": "Ledger: build", "type": "process", "command": "python", "args": ["-m", "tools.build"], "group": {"kind": "build", "isDefault": true}, "problemMatcher": []},
+    {"label": "Ledger: test", "type": "process", "command": "python", "args": ["-m", "unittest", "discover", "-s", "tests", "-v"], "problemMatcher": []}
+  ]
+}

@@ -1,0 +1,89 @@
+
+@startuml
+title 多人共享记账系统——业务对象状态图
+
+left to right direction
+
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName "Microsoft YaHei"
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 55
+
+skinparam state {
+    BackgroundColor #F8F9FA
+    BorderColor #555555
+    FontColor #222222
+    FontSize 13
+    RoundCorner 12
+}
+
+hide empty description
+
+' =============================
+' 收支记录状态机
+' =============================
+state "收支记录（Transaction）" as Transaction {
+
+    state "待审核" as T_Pending
+    state "已审核" as T_Approved
+    state "已驳回" as T_Rejected
+    state "已撤回" as T_Withdrawn
+    state "已作废" as T_Voided
+
+    [*] --> T_Pending : 提交记录
+
+    T_Pending --> T_Approved : 审核通过
+    T_Pending --> T_Rejected : 审核驳回
+    T_Pending --> T_Withdrawn : 提交人撤回
+
+    T_Rejected --> T_Pending : 修改并重新提交
+
+    T_Approved --> T_Voided : 管理员或所有者作废
+
+    note right of T_Approved
+      已审核记录不可直接修改。
+      更正应创建关联原记录的新记录。
+    end note
+}
+
+' =============================
+' 邀请状态机
+' =============================
+state "邀请（Invitation）" as Invitation {
+
+    state "待响应" as I_Pending
+    state "已接受" as I_Accepted
+    state "已拒绝" as I_Rejected
+    state "已撤销" as I_Revoked
+
+    [*] --> I_Pending : 创建邀请
+
+    I_Pending --> I_Accepted : 接受邀请
+    I_Pending --> I_Rejected : 拒绝邀请
+    I_Pending --> I_Revoked : 撤销邀请
+}
+
+' =============================
+' 结算单状态机
+' =============================
+state "结算单（Settlement）" as Settlement {
+
+    state "计算中" as S_Calculating
+    state "待确认" as S_Pending
+    state "部分确认" as S_Partial
+    state "已完成" as S_Completed
+
+    [*] --> S_Calculating : 发起结算
+
+    S_Calculating --> S_Pending : 生成转账方案
+
+    S_Pending --> S_Partial : 部分转账已双方确认
+    S_Partial --> S_Partial : 继续确认转账
+
+    S_Pending --> S_Completed : 全部转账双方确认
+    S_Partial --> S_Completed : 全部转账双方确认
+}
+
+@enduml

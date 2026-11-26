@@ -1,0 +1,131 @@
+
+@startuml
+title 多人共享记账系统组件图
+
+top to bottom direction
+
+skinparam componentStyle uml2
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+
+' 缩小组件间距和框内留白
+skinparam nodesep 25
+skinparam ranksep 30
+skinparam padding 6
+
+component "多人共享记账系统" {
+
+    component "用户界面" as UI
+
+    together {
+        component "账本与成员管理" as Ledger {
+            component "账本管理" as LedgerManage
+            component "成员管理" as MemberManage
+            component "邀请与权限管理" as Permission
+
+            LedgerManage -[hidden]down- MemberManage
+            MemberManage -[hidden]down- Permission
+
+            ' 内部关系
+            MemberManage ..> LedgerManage : 账本信息
+            Permission ..> MemberManage : 成员与角色
+        }
+
+        component "收支记录与审核" as Transaction {
+            component "收支管理" as RecordManage
+            component "分摊管理" as ShareManage
+            component "审核与更正" as Review
+
+            RecordManage -[hidden]down- ShareManage
+            ShareManage -[hidden]down- Review
+
+            ' 内部关系
+            RecordManage ..> ShareManage : 分摊处理
+            Review ..> RecordManage : 审核与更正
+        }
+    }
+
+    together {
+        component "查询统计与预算" as Statistics {
+            component "收支查询" as Query
+            component "统计分析" as Analysis
+            component "预算管理" as Budget
+
+            Query -[hidden]down- Analysis
+            Analysis -[hidden]down- Budget
+
+            ' 内部关系
+            Analysis ..> Query : 查询有效收支
+            Budget ..> Analysis : 预算使用统计
+        }
+
+        component "成员结算" as Settlement {
+            component "结算计算" as Calculation
+            component "转账与确认" as Confirmation
+
+            Calculation -[hidden]down- Confirmation
+
+            ' 内部关系
+            Confirmation ..> Calculation : 获取结算结果
+        }
+    }
+
+    component "操作记录" as Log {
+        component "操作记录保存" as LogSave
+        component "操作记录查询" as LogQuery
+
+        LogSave -[hidden]right- LogQuery
+
+        ' 内部关系
+        LogQuery ..> LogSave : 查询已保存记录
+    }
+
+    ' 新增：数据访问层
+    package "数据访问层" {
+        component "数据访问" as DataAccess
+        database "业务数据库" as DB
+
+        DataAccess ..> DB : 数据读写
+    }
+
+    ' 外部模块布局：隐藏线只用于排版
+    UI -[hidden]down--- Ledger
+
+    Ledger -[hidden]right--- Transaction
+    Ledger -[hidden]down--- Statistics
+    Transaction -[hidden]down--- Settlement
+    Statistics -[hidden]right--- Settlement
+
+    Statistics -[hidden]down--- Log
+    Settlement -[hidden]down--- Log
+
+    ' 新增：数据访问层布局
+    Log -[hidden]down- DataAccess
+
+    ' 用户界面依赖业务组件
+    UI ..> Ledger
+    UI ..> Transaction
+    UI ..> Statistics
+    UI ..> Settlement
+
+    ' 业务组件之间的依赖
+    Transaction ..> Ledger : 权限校验
+    Statistics ..> Transaction : 有效收支
+    Settlement ..> Transaction : 收支及分摊
+    Settlement ..> Ledger : 成员及权限
+
+    ' 保存关键操作记录
+    Ledger ..> Log
+    Transaction ..> Log
+    Settlement ..> Log
+
+    ' 新增：业务模块依赖数据访问组件
+    Ledger ..> DataAccess
+    Transaction ..> DataAccess
+    Statistics ..> DataAccess
+    Settlement ..> DataAccess
+    Log ..> DataAccess
+}
+
+@enduml

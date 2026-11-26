@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "Python 桌面账本", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/run.py", "cwd": "${workspaceFolder}", "console": "integratedTerminal"},
+    {"name": "Python 桌面演示", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/run.py", "args": ["--demo"], "cwd": "${workspaceFolder}", "console": "integratedTerminal"}
+  ]
+}

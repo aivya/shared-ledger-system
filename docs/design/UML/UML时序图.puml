@@ -1,0 +1,119 @@
+
+@startuml
+title 多人共享记账系统——成员结算时序图
+
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam responseMessageBelowArrow true
+
+skinparam sequence {
+    ArrowColor #555555
+    LifeLineBorderColor #777777
+    ParticipantBorderColor #555555
+    ParticipantBackgroundColor #F7F8FA
+    GroupBorderColor #999999
+    GroupBackgroundColor #F7F8FA
+}
+
+participant "所有者或管理员" as Admin
+participant "用户界面" as UI
+participant "成员结算模块" as Settlement
+participant "账本与成员管理" as Ledger
+participant "收支记录与审核" as Transaction
+participant "数据访问模块" as DataAccess
+database "业务数据库" as DB
+participant "操作记录模块" as Log
+participant "付款方" as Payer
+participant "收款方" as Payee
+
+' ==========================
+' 第一阶段：发起结算
+' ==========================
+group 发起结算
+
+Admin -> UI : 指定截止时间并发起结算
+UI -> Settlement : 提交结算请求
+
+Settlement -> Ledger : 校验发起人权限
+Ledger --> Settlement : 返回校验结果
+
+Settlement -> Transaction : 获取可结算收支记录
+Transaction -> DataAccess : 查询有效且尚未结算的收支
+DataAccess -> DB : 读取收支与分摊数据
+DB --> DataAccess : 返回查询结果
+DataAccess --> Transaction : 返回收支数据
+Transaction --> Settlement : 返回可结算记录
+
+Settlement -> Settlement : 计算成员净应收应付金额
+Settlement -> Settlement : 生成转账建议
+
+Settlement -> DataAccess : 检查重复结算并保存结果
+DataAccess -> DB : 原子校验并保存结算数据
+DB --> DataAccess : 保存成功
+DataAccess --> Settlement : 返回结算结果
+
+Settlement -> Log : 记录发起结算操作
+Settlement --> UI : 返回结算方案
+UI --> Admin : 展示转账对象及金额
+
+end
+
+' ==========================
+' 第二阶段：线下转账确认
+' ==========================
+group 线下转账与双方确认
+
+note over Payer, Payee
+  付款方在线下转账，
+  系统不直接处理资金支付。
+end note
+
+loop 每笔待确认的转账款项
+
+    Payer -> UI : 确认已付款
+    UI -> Settlement : 提交付款方确认
+    Settlement -> DataAccess : 保存付款方确认
+    DataAccess -> DB : 更新确认状态
+    DB --> Settlement : 返回处理结果
+
+    Payee -> UI : 确认已收款
+    UI -> Settlement : 提交收款方确认
+    Settlement -> DataAccess : 保存收款方确认
+    DataAccess -> DB : 更新确认状态
+    DB --> Settlement : 返回处理结果
+
+    Settlement -> Settlement : 检查该笔款项的双方确认情况
+
+    alt 付款方和收款方均已确认
+        Settlement -> DataAccess : 标记该笔款项已完成
+        DataAccess -> DB : 保存款项状态
+    else 尚未双方确认
+        note right of Settlement
+          款项保持未完成，
+          等待后续确认。
+        end note
+    end
+
+    Settlement -> Log : 记录转账确认操作
+    Settlement --> UI : 返回最新确认状态
+
+end
+
+Settlement -> DataAccess : 查询所有款项的完成情况
+DataAccess -> DB : 读取款项状态
+DB --> Settlement : 返回完成情况
+
+alt 所有款项均已完成
+    Settlement -> DataAccess : 标记整次结算已完成
+    DataAccess -> DB : 保存结算状态
+    Settlement -> Log : 记录结算完成操作
+else 存在未完成款项
+    note right of Settlement
+      整次结算保持未完成，
+      等待后续成员确认。
+    end note
+end
+
+end
+
+@enduml
