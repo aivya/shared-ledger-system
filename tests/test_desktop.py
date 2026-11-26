@@ -176,6 +176,7 @@ class DesktopTests(unittest.TestCase):
 
     def test_collapsing_filters_removes_the_empty_area(self):
         from shared_ledger import dialogs
+
         self.app.show("records")
         self.root.update_idletasks()
         height = self.app.scroll.content.winfo_reqheight()
