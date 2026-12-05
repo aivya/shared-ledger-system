@@ -8,6 +8,7 @@ from pathlib import Path
 from shared_ledger.app import Application
 from shared_ledger.database import Database
 from shared_ledger.demo import seed
+from shared_ledger.domain import Draft, today
 from shared_ledger.service import Service
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +51,21 @@ class DesktopTests(unittest.TestCase):
                 self.root.update()
                 self.assertTrue(self.app.scroll.content.winfo_children())
         self.assertEqual(self.errors, [])
+
+    def test_title_edit_preserves_custom_shares(self):
+        book = self.app.ledger
+        users = sorted(row["user"] for row in self.service.members(book))[:2]
+        draft = Draft("expense", "100", "before", "test", today(), self.service.user,
+                      tuple(users), "custom", dict(zip(users, ["80", "20"])))
+        record_id = self.service.submit(book, draft)
+        self.app.editor_record = self.service.record(record_id)
+        self.app.show("add", preserve_editor=True)
+        self.app.editor.variables["title"].set("after")
+        self.app.editor.submit()
+        saved = self.service.record(record_id)
+        self.assertEqual(saved["title"], "after")
+        self.assertEqual({row["user"]: row["amount"] for row in saved["allocations"]},
+                         dict(zip(users, [8000, 2000])))
 
     def test_editor_submit_and_review(self):
         self.app.show("add")

@@ -46,7 +46,13 @@ class RecordEditor:
     def build(self):
         record = self.original
         self.kind = self.variable("kind", record["kind"] if record else "expense")
-        self.mode = self.variable("mode", "equal")
+        mode = "equal"
+        if record:
+            saved = {row["user"]: row["amount"] for row in record["allocations"]}
+            equal = allocate(record["amount"], list(saved), record["kind"])
+            if any(saved[item.user] != item.amount for item in equal):
+                mode = "custom"
+        self.mode = self.variable("mode", mode)
         tabs = tk.Frame(self.parent, bg=SOFT, padx=8, pady=8)
         tabs.pack(fill="x", pady=(0, 20))
         for value, caption in [("expense", "支出"), ("income", "收入")]:
