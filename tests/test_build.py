@@ -31,7 +31,7 @@ class BuildTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(archive), "--help"], capture_output=True, check=False, timeout=15
         )
-        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 0, msg=result.stderr.decode("utf-8", errors="replace"))
         self.assertIn(b"--demo", result.stdout)
 
 

@@ -7,6 +7,8 @@ jobs:
   test:
     # The desktop integration tests use Tk.
     runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
     steps:
       - name: Check out source
         uses: actions/checkout@v4
