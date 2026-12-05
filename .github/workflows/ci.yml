@@ -1,0 +1,19 @@
+name: Shared ledger tests
+# Check every push and pull request.
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    # The desktop integration tests use Tk.
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python with Tk
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Discover all project tests, including the allocation cases.
+      - name: Run all unit and integration tests
+        run: python -m unittest discover -s tests -v
